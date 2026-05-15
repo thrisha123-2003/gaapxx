@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>gapx | Unified Skill Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        :root { --percent: 0%; --gapx-blue: #5b2cff; --gapx-dark: #0f172a; }
+
+        .view { display: none; width: 100%; min-height: 100vh; }
+        .view.active { display: block; }
+
+        #loginView.active, #analysisView.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(120deg, #eef2ff, #f8fbff);
+            padding: 40px 20px;
+        }
+
+        /* ── INDEX ── */
+        #indexView { background: linear-gradient(120deg, #eef2ff, #fdfcff); }
+        .navbar { display: flex; justify-content: space-between; align-items: center; padding: 20px 70px; background: #ffffffdd; backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 1000; width: 100%; }
+        .logo { font-size: 1.9rem; font-weight: 700; color: var(--gapx-blue); }
+        .nav-right a { margin-left: 25px; text-decoration: none; font-weight: 500; color: #333; cursor: pointer; }
+        .demo-btn { padding: 10px 24px; background: linear-gradient(135deg, #5b2cff, #3aa0ff); color: #fff !important; border-radius: 30px; }
+
+        .main-hero { max-width: 1400px; margin: auto; padding: 60px 70px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 60px; }
+        .left-content h1 { font-size: 3.1rem; margin-bottom: 25px; line-height: 1.2; }
+        .left-content h1 span { background: linear-gradient(135deg, #5b2cff, #3aa0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .left-content p { font-size: 1.1rem; color: #444; max-width: 540px; margin-bottom: 35px; }
+        .features-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+        .feature-item { background: #fff; padding: 18px; border-radius: 16px; box-shadow: 0 14px 30px rgba(0,0,0,0.06); font-size: 0.95rem; }
+
+        /* ── FORM CARDS ── */
+        .card-style { background: #ffffffcc; backdrop-filter: blur(14px); padding: 40px; border-radius: 26px; box-shadow: 0 35px 70px rgba(0,0,0,0.15); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-group { margin-bottom: 18px; position: relative; text-align: left; }
+        .form-group label { font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; display: block; color: var(--gapx-dark); }
+        .form-group input, .form-group select { width: 100%; padding: 13px; border-radius: 12px; border: 1px solid #ccc; font-size: 0.95rem; outline: none; transition: border 0.2s; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--gapx-blue); }
+
+        .autocomplete-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border-radius: 12px; border: 1px solid #ddd; max-height: 200px; overflow-y: auto; display: none; z-index: 100; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .autocomplete-dropdown div { padding: 12px 15px; cursor: pointer; font-size: 0.9rem; }
+        .autocomplete-dropdown div:hover { background: #eef2ff; color: var(--gapx-blue); }
+
+        /* ── BUTTONS ── */
+        .primary-btn { width: 100%; padding: 15px; border: none; border-radius: 30px; background: linear-gradient(135deg, #5b2cff, #3aa0ff); color: white; font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform 0.2s; }
+        .primary-btn:hover { transform: translateY(-2px); }
+        .primary-btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+        /* ── TOAST ── */
+        #toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 14px 28px; border-radius: 30px; font-size: 0.95rem; display: none; z-index: 9999; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+
+        /* ── AUTH CARD ── */
+        .auth-card-container { display: grid; grid-template-columns: 1fr 1fr; max-width: 900px; width: 100%; background: white; border-radius: 24px; box-shadow: 0 40px 80px rgba(0,0,0,0.15); overflow: hidden; }
+        .auth-info-panel { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: white; padding: 50px; display: flex; flex-direction: column; justify-content: center; }
+        .auth-info-panel h2 { font-size: 2rem; margin-bottom: 20px; }
+        .auth-info-panel p { font-size: 0.95rem; opacity: 0.8; line-height: 1.7; }
+        .auth-form-panel { padding: 44px 50px; text-align: left; }
+
+        /* ── AUTH TABS ── */
+        .auth-tabs { display: flex; gap: 0; margin-bottom: 30px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+        .auth-tab {
+            flex: 1; padding: 12px; text-align: center; font-size: 0.95rem; font-weight: 600;
+            cursor: pointer; border: none; background: #f8fafc; color: #64748b;
+            transition: all 0.2s; font-family: 'Poppins', sans-serif;
+        }
+        .auth-tab.active { background: linear-gradient(135deg, #5b2cff, #3aa0ff); color: white; }
+
+        /* ── TAB PANELS ── */
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* ── INPUT ERROR ── */
+        .field-error { color: #ef4444; font-size: 0.78rem; margin-top: 5px; display: none; }
+
+        /* ── DASHBOARD ── */
+        .dashboard-container { width: 100%; max-width: 1100px; margin: auto; }
+        .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; width: 100%; }
+        .dashboard-header h1 { font-size: 2.2rem; color: var(--gapx-dark); font-weight: 700; }
+        .dashboard-header span { color: var(--gapx-blue); }
+        .user-greeting { font-size: 0.9rem; color: #64748b; margin-top: 4px; }
+        .dark-logout-btn { padding: 10px 22px; border-radius: 30px; border: none; background: var(--gapx-dark); color: white; cursor: pointer; font-weight: 500; }
+
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; align-items: start; }
+        .dashboard-card { background: white; border-radius: 26px; padding: 40px; box-shadow: 0 20px 50px rgba(0,0,0,0.08); display: flex; flex-direction: column; justify-content: space-between; }
+        .dashboard-card h3 { font-size: 1.5rem; margin-bottom: 25px; color: var(--gapx-blue); font-weight: 600; }
+
+        .score-donut { width: 180px; height: 180px; border-radius: 50%; background: conic-gradient(var(--gapx-blue) 0%, var(--gapx-blue) var(--percent), #e5e7eb var(--percent) 100%); display: flex; align-items: center; justify-content: center; margin: 30px auto; position: relative; }
+        .score-donut::after { content: ""; position: absolute; width: 145px; height: 145px; background: white; border-radius: 50%; }
+        .score-donut span { position: relative; z-index: 1; font-size: 2.8rem; font-weight: 700; color: var(--gapx-dark); }
+
+        .insight-text-box { background: #f1f5ff; padding: 22px; border-radius: 16px; margin-top: 25px; font-size: 0.95rem; text-align: left; color: #444; border-left: 5px solid var(--gapx-blue); line-height: 1.8; }
+        .insight-text-box h3 { color: var(--gapx-dark); font-size: 1.05rem; margin-bottom: 10px; margin-top: 14px; }
+        .insight-text-box h3:first-child { margin-top: 0; }
+        .insight-text-box a { color: var(--gapx-blue); }
+
+        .history-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; background: #eef2ff; color: var(--gapx-blue); font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; }
+
+        /* ── RESUME DROP ZONE ── */
+        #resumeDropZone:hover { border-color: var(--gapx-blue); background: #eef2ff; }
+        #resumeDropZone.dragover { border-color: var(--gapx-blue); background: #eef2ff; transform: scale(1.01); }
+
+        /* ── SKILL LEVEL TAGS ── */
+        .skill-tag-card {
+            background: #f8faff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            animation: slideIn 0.2s ease;
+        }
+        @keyframes slideIn { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+
+        .skill-tag-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .skill-tag-name {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--gapx-dark);
+            flex: 1;
+        }
+        .level-btns {
+            display: flex;
+            gap: 5px;
+        }
+        .level-btn {
+            padding: 5px 11px;
+            border-radius: 20px;
+            border: 1.5px solid #e2e8f0;
+            background: white;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #64748b;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .level-btn:hover { border-color: #a78bfa; color: #5b2cff; }
+        .level-btn.active-beginner     { background: #fee2e2; border-color: #ef4444; color: #ef4444; }
+        .level-btn.active-intermediate { background: #fef9c3; border-color: #eab308; color: #a16207; }
+        .level-btn.active-expert       { background: #dcfce7; border-color: #22c55e; color: #15803d; }
+        .skill-remove {
+            background: none; border: none; color: #cbd5e1; font-size: 1rem;
+            cursor: pointer; padding: 0 2px; line-height: 1; transition: color 0.15s;
+        }
+        .skill-remove:hover { color: #ef4444; }
+
+
+        /* ── CREDIBILITY TEST VIEW ── */
+        #testView.active {
+            display: flex; flex-direction: column; align-items: center;
+            background: linear-gradient(120deg, #eef2ff, #f8fbff);
+            min-height: 100vh; padding: 40px 20px;
+        }
+        .test-container { width: 100%; max-width: 760px; margin: auto; }
+        .test-progress-bar { height: 6px; background: #e5e7eb; border-radius: 6px; margin-bottom: 32px; overflow: hidden; }
+        .test-progress-fill { height: 6px; background: linear-gradient(90deg, #5b2cff, #3aa0ff); border-radius: 6px; transition: width 0.4s ease; }
+        .test-skill-badge {
+            display: inline-block; padding: 6px 18px; border-radius: 30px;
+            background: linear-gradient(135deg, #5b2cff, #3aa0ff); color: white;
+            font-size: 0.82rem; font-weight: 700; margin-bottom: 18px;
+            letter-spacing: 0.04em; text-transform: uppercase;
+        }
+        .test-card {
+            background: white; border-radius: 24px; padding: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.09); margin-bottom: 24px;
+            animation: fadeQ 0.3s ease;
+        }
+        @keyframes fadeQ { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+        .test-question { font-size: 1.12rem; font-weight: 700; color: var(--gapx-dark); margin-bottom: 26px; line-height: 1.5; }
+        .test-q-num { font-size: 0.75rem; font-weight: 600; color: #94a3b8; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+        .test-options { display: flex; flex-direction: column; gap: 12px; }
+        .test-option {
+            padding: 14px 20px; border-radius: 14px; border: 2px solid #e2e8f0;
+            background: #f8faff; cursor: pointer; font-size: 0.92rem; font-weight: 500;
+            color: var(--gapx-dark); transition: all 0.18s; text-align: left;
+            font-family: 'Poppins', sans-serif;
+        }
+        .test-option:hover:not(.locked)  { border-color: #a78bfa; background: #f5f3ff; }
+        .test-option.selected  { border-color: var(--gapx-blue); background: #eef2ff; color: var(--gapx-blue); }
+        .test-option.correct   { border-color: #22c55e; background: #dcfce7; color: #15803d; }
+        .test-option.wrong     { border-color: #ef4444; background: #fee2e2; color: #b91c1c; }
+        .test-option.reveal    { border-color: #22c55e; background: #dcfce7; color: #15803d; }
+        .test-option.locked    { cursor: default; }
+        .test-feedback { margin-top: 16px; padding: 12px 18px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; display: none; }
+        .test-feedback.correct { background: #dcfce7; color: #15803d; }
+        .test-feedback.wrong   { background: #fee2e2; color: #b91c1c; }
+        .test-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
+        .test-next-btn {
+            padding: 13px 34px; border: none; border-radius: 30px;
+            background: linear-gradient(135deg, #5b2cff, #3aa0ff); color: white;
+            font-size: 0.95rem; font-weight: 700; cursor: pointer;
+            font-family: 'Poppins', sans-serif; transition: transform 0.2s; display: none;
+        }
+        .test-next-btn:hover { transform: translateY(-2px); }
+        .test-submit-btn {
+            padding: 13px 34px; border: none; border-radius: 30px;
+            background: var(--gapx-dark); color: white;
+            font-size: 0.95rem; font-weight: 700; cursor: pointer;
+            font-family: 'Poppins', sans-serif; transition: all 0.2s;
+            display: none; opacity: 0.45; pointer-events: none;
+        }
+        .test-submit-btn.ready { opacity: 1; pointer-events: auto; }
+        .test-submit-btn.ready:hover { background: #1e3a8a; transform: translateY(-2px); }
+        .ai-dot {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: var(--gapx-blue); animation: aiPulse 1.2s ease-in-out infinite;
+        }
+        .ai-dot:nth-child(2) { animation-delay: 0.2s; }
+        .ai-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes aiPulse {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40%            { transform: scale(1.1); opacity: 1; }
+        }
+        .test-score-pill { font-size: 0.82rem; font-weight: 600; color: #64748b; }
+
+        /* Test Results summary */
+        .test-result-card {
+            background: white; border-radius: 24px; padding: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.09); text-align: center; margin-bottom: 20px;
+        }
+        .test-skill-result {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 14px 0; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; gap: 8px;
+        }
+        .test-skill-result:last-child { border-bottom: none; }
+        .verified-badge {
+            display: inline-block; padding: 3px 12px; border-radius: 20px;
+            font-size: 0.72rem; font-weight: 700;
+        }
+        .verified-expert       { background: #dcfce7; color: #15803d; }
+        .verified-intermediate { background: #fef9c3; color: #a16207; }
+        .verified-beginner     { background: #fee2e2; color: #b91c1c; }
+
+        @media(max-width:1000px){
+            .main-hero, .auth-card-container, .dashboard-grid { grid-template-columns: 1fr; }
+            .auth-info-panel { display: none; }
+            .navbar { padding: 20px 30px; }
+            .main-hero { padding: 40px 20px; }
+            .auth-form-panel { padding: 36px 28px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ═══════════════ INDEX VIEW ═══════════════ -->
+<div id="indexView" class="view active">
+    <div class="navbar">
+        <div class="logo">gapx</div>
+        <div class="nav-right">
+            <a onclick="navigateTo('loginView')">Login</a>
+            <a class="demo-btn" onclick="showAuthTab('signup'); navigateTo('loginView')">Get Started</a>
+        </div>
+    </div>
+    <div class="main-hero">
+        <div class="left-content">
+            <h1>Understand skills with <span>gapx</span></h1>
+            <p>gapx evaluates your skills against real-world roles and companies, delivering AI-driven insights for smarter career decisions.</p>
+            <div class="features-grid">
+                <div class="feature-item">📌 Role-specific evaluation</div>
+                <div class="feature-item">📊 Skill gap insights</div>
+                <div class="feature-item">🧠 AI-driven analysis</div>
+                <div class="feature-item">🎯 Career alignment</div>
+            </div>
+        </div>
+        <div class="card-style">
+            <h3 style="font-size:1.4rem; font-weight:700; margin-bottom:24px; color:var(--gapx-dark);">Request Skill Analysis</h3>
+            <form id="heroAnalysisForm">
+                <div class="form-row">
+                    <div class="form-group"><label>First Name</label><input type="text" id="heroFirst" placeholder="John" required></div>
+                    <div class="form-group"><label>Last Name</label><input type="text" id="heroLast" placeholder="Doe" required></div>
+                </div>
+                <div class="form-group"><label>Email Address</label><input type="email" id="heroEmail" placeholder="john@email.com" required></div>
+                <div class="form-group">
+                    <label>Aspiring Role</label>
+                    <input type="text" id="heroRoleInput" placeholder="Start typing a role..." autocomplete="off" required>
+                    <div class="autocomplete-dropdown" id="heroRoleDropdown"></div>
+                </div>
+                <div class="form-group">
+                    <label>Target Company</label>
+                    <input type="text" id="heroCompanyInput" placeholder="Start typing a company..." autocomplete="off" required>
+                    <div class="autocomplete-dropdown" id="heroCompanyDropdown"></div>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <div style="display:flex; gap:10px;">
+                        <select id="heroCountryCode" style="width:110px;">
+                            <option value="+91">🇮🇳 +91</option>
+                            <option value="+1">🇺🇸 +1</option>
+                            <option value="+44">🇬🇧 +44</option>
+                        </select>
+                        <input type="tel" id="heroPhone" placeholder="9876543210" required>
+                    </div>
+                </div>
+                <button type="submit" class="primary-btn" id="heroSubmitBtn">Generate Insights</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ LOGIN / SIGNUP VIEW ═══════════════ -->
+<div id="loginView" class="view">
+    <div class="auth-card-container">
+
+        <!-- Left panel -->
+        <div class="auth-info-panel">
+            <h2>Welcome to gapx</h2>
+            <p>Access AI-powered skill insights, personalized career analysis, and role-based readiness intelligence.</p>
+            <br><br>
+            <p style="font-size:0.82rem; opacity:0.6;">✦ Role-specific skill gap analysis<br>✦ Personalised course recommendations<br>✦ Downloadable PDF reports<br>✦ Track your progress over time</p>
+        </div>
+
+        <!-- Right panel -->
+        <div class="auth-form-panel">
+
+            <!-- Tabs -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tabLogin" onclick="showAuthTab('login')">Login</button>
+                <button class="auth-tab" id="tabSignup" onclick="showAuthTab('signup')">Sign Up</button>
+            </div>
+
+            <!-- Connection status banner -->
+            <div id="connBanner" style="display:none; padding:10px 16px; border-radius:12px; font-size:0.82rem; font-weight:600; margin-bottom:14px; text-align:center;"></div>
+
+            <!-- LOGIN PANEL -->
+            <div class="tab-panel active" id="panelLogin">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="loginEmail" placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••">
+                </div>
+                <div id="loginError" style="color:#ef4444; font-size:0.85rem; margin-bottom:14px; display:none;"></div>
+                <button class="primary-btn" id="loginBtn" onclick="executeLogin()">Login to gapx</button>
+                <p style="text-align:center; margin-top:18px; font-size:0.88rem; color:#64748b;">
+                    Don't have an account?
+                    <a href="#" onclick="showAuthTab('signup')" style="color:var(--gapx-blue); font-weight:600; text-decoration:none;">Sign Up</a>
+                </p>
+                <p style="text-align:center; margin-top:10px;">
+                    <a href="#" onclick="navigateTo('indexView')" style="color:#94a3b8; font-size:0.82rem; text-decoration:none;">← Back to Home</a>
+                </p>
+            </div>
+
+            <!-- SIGNUP PANEL -->
+            <div class="tab-panel" id="panelSignup">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>First Name</label>
+                        <input type="text" id="signupFirst" placeholder="John">
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name</label>
+                        <input type="text" id="signupLast" placeholder="Doe">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="signupEmail" placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="signupPassword" placeholder="Minimum 6 characters">
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="signupConfirm" placeholder="Re-enter password">
+                </div>
+                <div id="signupError" style="color:#ef4444; font-size:0.85rem; margin-bottom:14px; display:none;"></div>
+                <button class="primary-btn" id="signupBtn" onclick="executeSignup()">Create Account</button>
+                <p style="text-align:center; margin-top:18px; font-size:0.88rem; color:#64748b;">
+                    Already have an account?
+                    <a href="#" onclick="showAuthTab('login')" style="color:var(--gapx-blue); font-weight:600; text-decoration:none;">Login</a>
+                </p>
+                <p style="text-align:center; margin-top:10px;">
+                    <a href="#" onclick="navigateTo('indexView')" style="color:#94a3b8; font-size:0.82rem; text-decoration:none;">← Back to Home</a>
+                </p>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ DASHBOARD VIEW ═══════════════ -->
+<div id="analysisView" class="view">
+    <div class="dashboard-container">
+        <div class="dashboard-header">
+            <div>
+                <h1>gapx <span>Dashboard</span></h1>
+                <div class="user-greeting" id="userGreeting"></div>
+            </div>
+            <button class="dark-logout-btn" onclick="executeLogout()">Logout</button>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Inputs card -->
+            <div class="dashboard-card">
+                <div>
+                    <h3>Profile Inputs</h3>
+                    <div class="form-group">
+                        <label>Upload Resume <span style="color:#94a3b8; font-weight:400; font-size:0.78rem;">(PDF or DOCX — auto-fills your skills)</span></label>
+                        <div id="resumeDropZone" onclick="document.getElementById('resumeUpload').click()"
+                            style="border:2px dashed #c7d2fe; border-radius:14px; padding:22px; text-align:center; cursor:pointer; background:#fafbff; transition:all 0.2s;">
+                            <div id="resumeDropContent">
+                                <div style="font-size:2rem; margin-bottom:6px;">📄</div>
+                                <p style="font-size:0.85rem; color:#64748b; font-weight:500;">Click to upload your resume</p>
+                                <p style="font-size:0.73rem; color:#94a3b8; margin-top:3px;">PDF or DOCX supported</p>
+                            </div>
+                        </div>
+                        <input type="file" id="resumeUpload" accept=".pdf,.doc,.docx" style="display:none;" onchange="handleResumeUpload(this)">
+                        <div id="resumeStatus" style="display:none; margin-top:10px; padding:12px 16px; border-radius:12px; font-size:0.85rem; font-weight:500;"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Years of Experience</label>
+                        <select id="expSelect">
+                            <option>Fresher</option>
+                            <option>1 - 2 Years</option>
+                            <option>3 - 5 Years</option>
+                            <option>5+ Years</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Job Role</label>
+                        <select id="roleSelect"><option>Loading roles…</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Add Your Skills</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="skillsInputField" placeholder="e.g. Python, SQL, React" style="flex:1;">
+                            <button type="button" onclick="addSkillFromInput()" style="padding:10px 18px; border-radius:12px; border:none; background:var(--gapx-blue); color:white; font-weight:600; cursor:pointer; white-space:nowrap;">+ Add</button>
+                        </div>
+                        <div style="font-size:0.75rem; color:#94a3b8; margin-top:5px;">Press Enter or click Add after each skill</div>
+                    </div>
+                    <!-- Dynamic skill level cards -->
+                    <div id="skillTagsBox"></div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
+                    <button class="primary-btn" id="generateBtn" onclick="generateScoreFlow()">🎯 Generate Score</button>
+                    <button class="primary-btn" style="background:#e5e7eb; color:#111;" onclick="exportToPDF()">PDF Report</button>
+                </div>
+                <p style="font-size:0.73rem; color:#94a3b8; margin-top:8px; text-align:center;">Clicking Generate Score will start a credibility test for each skill before showing your results.</p>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ RESULTS VIEW ═══════════════ -->
+<div id="resultsView" class="view">
+    <div style="min-height:100vh; background:linear-gradient(120deg,#eef2ff,#f8fbff); padding:40px 20px;">
+        <div style="max-width:860px; margin:auto;">
+
+            <!-- Header -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:36px; flex-wrap:wrap; gap:12px;">
+                <div>
+                    <h1 style="font-size:2rem; font-weight:800; color:var(--gapx-dark);">Your <span style="color:var(--gapx-blue);">Results</span></h1>
+                    <p style="color:#64748b; font-size:0.9rem;" id="resultRoleLabel"></p>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button onclick="navigateTo('analysisView')" style="padding:10px 20px; border-radius:30px; border:1.5px solid var(--gapx-blue); background:white; color:var(--gapx-blue); font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;">← New Analysis</button>
+                    <button onclick="exportToPDF()" style="padding:10px 20px; border-radius:30px; border:none; background:var(--gapx-dark); color:white; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;">⬇ PDF Report</button>
+                    <button onclick="executeLogout()" style="padding:10px 20px; border-radius:30px; border:none; background:#e5e7eb; color:#111; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;">Logout</button>
+                </div>
+            </div>
+
+            <!-- Score hero card -->
+            <div style="background:white; border-radius:26px; padding:40px; box-shadow:0 20px 50px rgba(0,0,0,0.08); margin-bottom:24px; display:flex; align-items:center; gap:40px; flex-wrap:wrap;">
+                <div style="text-align:center; flex-shrink:0;">
+                    <div class="score-donut" id="donutChart"><span id="finalScoreText">0%</span></div>
+                    <p style="font-size:0.85rem; color:#64748b; margin-top:4px;">Readiness Score</p>
+                </div>
+                <div style="flex:1; min-width:200px;">
+                    <div id="readinessBadge" style="display:inline-block; padding:6px 18px; border-radius:30px; font-weight:700; font-size:1rem; margin-bottom:12px;"></div>
+                    <p id="readinessSummary" style="color:#475569; font-size:0.95rem; line-height:1.7;"></p>
+                </div>
+            </div>
+
+            <!-- Skill breakdown -->
+            <div style="background:white; border-radius:26px; padding:36px; box-shadow:0 20px 50px rgba(0,0,0,0.08); margin-bottom:24px;">
+                <h2 style="font-size:1.2rem; font-weight:700; color:var(--gapx-dark); margin-bottom:24px;">📊 Skill Gap Breakdown</h2>
+                <div id="skillBreakdown"></div>
+            </div>
+
+            <!-- Courses -->
+            <div id="coursesCard" style="background:white; border-radius:26px; padding:36px; box-shadow:0 20px 50px rgba(0,0,0,0.08); margin-bottom:24px; display:none;">
+                <h2 style="font-size:1.2rem; font-weight:700; color:var(--gapx-dark); margin-bottom:24px;">🎓 Recommended Courses</h2>
+                <div id="coursesList"></div>
+            </div>
+
+            <!-- History -->
+            <div id="historyCard" style="background:white; border-radius:26px; padding:36px; box-shadow:0 20px 50px rgba(0,0,0,0.08); display:none;">
+                <h2 style="font-size:1.2rem; font-weight:700; color:var(--gapx-dark); margin-bottom:20px;">🕒 Past Analyses</h2>
+                <div id="historyList"></div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ═══════════════ TEST VIEW ═══════════════ -->
+<div id="testView" class="view">
+    <div class="test-container">
+
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; flex-wrap:wrap; gap:12px;">
+            <div>
+                <h1 style="font-size:1.9rem; font-weight:800; color:var(--gapx-dark);">Credibility <span style="color:var(--gapx-blue);">Test</span></h1>
+                <p style="color:#64748b; font-size:0.88rem;" id="testSubtitle">Answer 10 questions per skill — your score sets your proficiency level</p>
+            </div>
+            <button onclick="confirmExitTest()" style="padding:10px 20px; border-radius:30px; border:1.5px solid #e2e8f0; background:white; color:#64748b; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;">✕ Exit Test</button>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="test-progress-bar"><div class="test-progress-fill" id="testProgressFill" style="width:0%"></div></div>
+
+        <!-- AI Generation Loading Panel -->
+        <div id="testLoadingPanel" style="display:none; text-align:center; padding: 60px 20px;">
+            <div style="font-size:3.5rem; margin-bottom:20px;">🤖</div>
+            <h2 style="font-size:1.4rem; font-weight:800; color:var(--gapx-dark); margin-bottom:10px;">Generating Your Questions</h2>
+            <p style="color:#64748b; font-size:0.92rem; margin-bottom:28px;" id="loadingSkillMsg">Claude AI is crafting 10 tailored questions for each of your skills…</p>
+            <div style="display:flex; justify-content:center; gap:8px; margin-bottom:32px;">
+                <div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div>
+            </div>
+            <div style="background:#eef2ff; border-radius:14px; padding:14px 22px; display:inline-block; max-width:420px;">
+                <p style="font-size:0.8rem; color:#5b2cff; font-weight:500;">✨ Questions are generated by Groq AI — personalised to your role and skill level</p>
+            </div>
+        </div>
+
+        <!-- Active question panel -->
+        <div id="testQuestionPanel">
+            <div class="test-skill-badge" id="testSkillBadge">Skill</div>
+            <div class="test-card">
+                <div class="test-q-num" id="testQNum">Question 1 of 5</div>
+                <div class="test-question" id="testQText"></div>
+                <div class="test-options" id="testOptions"></div>
+                <div class="test-feedback" id="testFeedback"></div>
+            </div>
+            <div class="test-nav">
+                <div class="test-score-pill" id="testScorePill">Score: 0 / 0</div>
+                <div style="display:flex; gap:10px;">
+                    <button class="test-submit-btn" id="testSubmitBtn" onclick="submitAnswer()">Submit Answer</button>
+                    <button class="test-next-btn" id="testNextBtn" onclick="nextTestQuestion()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results panel (shown after all questions done) -->
+        <div id="testResultPanel" style="display:none;">
+            <div class="test-result-card">
+                <div style="font-size:3rem; margin-bottom:12px;" id="testResultEmoji">🎉</div>
+                <h2 style="font-size:1.6rem; font-weight:800; color:var(--gapx-dark); margin-bottom:8px;" id="testResultTitle">Test Complete!</h2>
+                <p style="color:#64748b; margin-bottom:28px;" id="testResultSummary"></p>
+                <div id="testSkillResults" style="text-align:left; margin-bottom:28px;"></div>
+                <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                    <button onclick="applyTestResults()" style="padding:14px 32px; border:none; border-radius:30px; background:linear-gradient(135deg,#5b2cff,#3aa0ff); color:white; font-size:1rem; font-weight:700; cursor:pointer; font-family:'Poppins',sans-serif;">✅ Confirm & View My Results</button>
+                    <button onclick="navigateTo('analysisView')" style="padding:14px 28px; border:1.5px solid #e2e8f0; border-radius:30px; background:white; color:#64748b; font-size:0.92rem; font-weight:600; cursor:pointer; font-family:'Poppins',sans-serif;">← Back to Dashboard</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const API = "";
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function showToast(msg, duration = 3500) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.style.display = "none", duration);
+}
+
+function navigateTo(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    window.scrollTo(0, 0);
+    if (viewId === "analysisView") { loadRoles(); loadHistory(); }
+    if (viewId === "loginView") { testConnection(); }
+}
+
+// ── AUTH TABS ────────────────────────────────────────────────────────────────
+function showAuthTab(tab) {
+    document.getElementById("tabLogin").classList.toggle("active", tab === "login");
+    document.getElementById("tabSignup").classList.toggle("active", tab === "signup");
+    document.getElementById("panelLogin").classList.toggle("active", tab === "login");
+    document.getElementById("panelSignup").classList.toggle("active", tab === "signup");
+    document.getElementById("loginError").style.display = "none";
+    document.getElementById("signupError").style.display = "none";
+}
+
+function showError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.style.display = "block";
+}
+
+// ── CONNECTION TEST ──────────────────────────────────────────────────────────
+async function testConnection() {
+    const banner = document.getElementById("connBanner");
+    if (!banner) return;
+    try {
+        const res = await fetch(`${API}/test`);
+        if (res.ok) {
+            banner.style.display = "none"; // all good, hide banner
+        } else {
+            banner.style.display    = "block";
+            banner.style.background = "#fee2e2";
+            banner.style.color      = "#b91c1c";
+            banner.textContent      = "⚠️ Server error (status " + res.status + "). Check CMD window for errors.";
+        }
+    } catch(e) {
+        banner.style.display    = "block";
+        banner.style.background = "#fee2e2";
+        banner.style.color      = "#b91c1c";
+        banner.textContent      = "❌ Cannot reach Flask. Open CMD, go to gapx folder and run: python app.py";
+    }
+}
+
+// ── AUTOCOMPLETE ─────────────────────────────────────────────────────────────
+const roleData    = ["Software Engineer","Data Scientist","AI Engineer","Cloud Engineer","DevOps Engineer","UI/UX Engineer"];
+const companyData = ["TCS","Infosys","Wipro","Google","Microsoft","Amazon","Meta","Apple","Flipkart","Zoho"];
+
+function setupSearch(inputId, dropdownId, data) {
+    const input    = document.getElementById(inputId);
+    const dropdown = document.getElementById(dropdownId);
+    input.addEventListener("input", () => {
+        const val = input.value.toLowerCase();
+        dropdown.innerHTML = "";
+        if (!val) { dropdown.style.display = "none"; return; }
+        const filtered = data.filter(i => i.toLowerCase().includes(val));
+        filtered.forEach(item => {
+            const div = document.createElement("div");
+            div.textContent = item;
+            div.onclick = () => { input.value = item; dropdown.style.display = "none"; };
+            dropdown.appendChild(div);
+        });
+        dropdown.style.display = filtered.length ? "block" : "none";
+    });
+    document.addEventListener("click", e => { if (!input.contains(e.target)) dropdown.style.display = "none"; });
+}
+setupSearch("heroRoleInput", "heroRoleDropdown", roleData);
+setupSearch("heroCompanyInput", "heroCompanyDropdown", companyData);
+
+// ── HERO FORM ────────────────────────────────────────────────────────────────
+document.getElementById("heroAnalysisForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById("heroSubmitBtn");
+    btn.disabled = true; btn.textContent = "Submitting…";
+    const payload = {
+        first_name:     document.getElementById("heroFirst").value.trim(),
+        last_name:      document.getElementById("heroLast").value.trim(),
+        email:          document.getElementById("heroEmail").value.trim(),
+        aspiring_role:  document.getElementById("heroRoleInput").value.trim(),
+        target_company: document.getElementById("heroCompanyInput").value.trim(),
+        phone:          document.getElementById("heroCountryCode").value + document.getElementById("heroPhone").value.trim()
+    };
+    try {
+        const res  = await fetch(`${API}/register`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.user_id) {
+            showToast("✅ Details saved! Please create an account to continue.");
+            setTimeout(() => { showAuthTab('signup'); navigateTo('loginView'); }, 1200);
+        } else {
+            showToast("❌ " + (data.error || "Something went wrong"));
+        }
+    } catch(err) {
+        showToast("⚠️ Cannot reach server. Is Flask running on port 5000?");
+    } finally {
+        btn.disabled = false; btn.textContent = "Generate Insights";
+    }
+});
+
+// ── SIGNUP ───────────────────────────────────────────────────────────────────
+async function executeSignup() {
+    document.getElementById("signupError").style.display = "none";
+
+    const first    = document.getElementById("signupFirst").value.trim();
+    const last     = document.getElementById("signupLast").value.trim();
+    const email    = document.getElementById("signupEmail").value.trim();
+    const password = document.getElementById("signupPassword").value;
+    const confirm  = document.getElementById("signupConfirm").value;
+
+    if (!first || !last || !email || !password || !confirm) {
+        return showError("signupError", "⚠️ Please fill in all fields.");
+    }
+    if (password.length < 6) {
+        return showError("signupError", "⚠️ Password must be at least 6 characters.");
+    }
+    if (password !== confirm) {
+        return showError("signupError", "⚠️ Passwords do not match.");
+    }
+
+    const btn = document.getElementById("signupBtn");
+    btn.disabled = true; btn.textContent = "Creating account…";
+
+    try {
+        const res  = await fetch(`${API}/signup`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ first_name: first, last_name: last, email, password })
+        });
+        const data = await res.json();
+
+        if (data.user_id) {
+            localStorage.setItem("user_id", data.user_id);
+            localStorage.setItem("user_name", first);
+            showToast("🎉 Account created! Welcome to gapx, " + first + "!");
+            setTimeout(() => navigateTo('analysisView'), 800);
+        } else {
+            showError("signupError", "❌ " + (data.error || "Signup failed"));
+        }
+    } catch(err) {
+        showError("signupError", "❌ Cannot reach Flask server. Make sure app.py is running on port 5000. Error: " + err.message);
+    } finally {
+        btn.disabled = false; btn.textContent = "Create Account";
+    }
+}
+
+// ── LOGIN ────────────────────────────────────────────────────────────────────
+async function executeLogin() {
+    document.getElementById("loginError").style.display = "none";
+
+    const email    = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    if (!email || !password) {
+        return showError("loginError", "⚠️ Please enter your email and password.");
+    }
+
+    const btn = document.getElementById("loginBtn");
+    btn.disabled = true; btn.textContent = "Logging in…";
+
+    try {
+        // ── Try admin login first ──────────────────────────────────────────
+        let adminData = {};
+        try {
+            const adminRes = await fetch(`${API}/admin/login`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ email, password })
+            });
+            adminData = await adminRes.json();
+        } catch(e) {}
+
+        if (adminData.admin_id) {
+            sessionStorage.setItem("admin_id",   adminData.admin_id);
+            sessionStorage.setItem("admin_name", adminData.name);
+            window.location.href = "/admin";
+            return;
+        }
+
+        // ── Try regular user login ─────────────────────────────────────────
+        const res  = await fetch(`${API}/login`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ email, password })
+        });
+
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            showError("loginError", "❌ Server error " + res.status + ": " + (errData.error || "Please try again."));
+            return;
+        }
+
+        const data = await res.json();
+
+        if (data.user_id) {
+            localStorage.setItem("user_id",   data.user_id);
+            localStorage.setItem("user_name", data.first_name || "");
+            navigateTo('analysisView');
+        } else {
+            showError("loginError", "❌ " + (data.error || "Invalid email or password."));
+        }
+    } catch(err) {
+        showError("loginError", "❌ Cannot reach Flask server. Make sure app.py is running on port 5000. Error: " + err.message);
+    } finally {
+        btn.disabled = false; btn.textContent = "Login to gapx";
+    }
+}
+
+// Enter key support on auth fields
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("loginPassword").addEventListener("keydown",  e => { if (e.key === "Enter") executeLogin(); });
+    document.getElementById("signupConfirm").addEventListener("keydown",  e => { if (e.key === "Enter") executeSignup(); });
+});
+
+// ── LOGOUT ───────────────────────────────────────────────────────────────────
+function executeLogout() {
+    localStorage.clear();
+    navigateTo('indexView');
+}
+
+// ── SKILL TAGS WITH LEVEL ────────────────────────────────────────────────────
+const skillsMap = {}; // { skillName: 'beginner' | 'intermediate' | 'expert' }
+
+const LEVEL_SCORE = { beginner: 25, intermediate: 60, expert: 90 };
+
+function addSkillFromInput() {
+    const input = document.getElementById("skillsInputField");
+    const raw   = input.value.trim().replace(/,/g, "");
+    if (!raw) return;
+    raw.split(/\s*,\s*|\s+and\s+/).forEach(s => { if (s.trim()) addSkillTag(s.trim()); });
+    input.value = "";
+    input.focus();
+}
+
+function addSkillTag(skillName) {
+    skillName = skillName.trim();
+    if (!skillName || skillsMap.hasOwnProperty(skillName)) return;
+    skillsMap[skillName] = "intermediate"; // default level
+
+    const box  = document.getElementById("skillTagsBox");
+    const card = document.createElement("div");
+    card.className = "skill-tag-card";
+    card.id = "tag_" + skillName;
+    card.innerHTML = `
+        <div class="skill-tag-row">
+            <span class="skill-tag-name">🔹 ${skillName}</span>
+            <div class="level-btns">
+                <button class="level-btn active-intermediate" id="btn_${skillName}_beginner"
+                    onclick="setLevel('${skillName}','beginner')">Beginner</button>
+                <button class="level-btn active-intermediate" id="btn_${skillName}_intermediate"
+                    onclick="setLevel('${skillName}','intermediate')">Intermediate</button>
+                <button class="level-btn active-intermediate" id="btn_${skillName}_expert"
+                    onclick="setLevel('${skillName}','expert')">Expert</button>
+            </div>
+            <button class="skill-remove" onclick="removeSkillTag('${skillName}')">✕</button>
+        </div>`;
+    box.appendChild(card);
+    setLevel(skillName, "intermediate"); // highlight default
+}
+
+function setLevel(skillName, level) {
+    skillsMap[skillName] = level;
+    ["beginner","intermediate","expert"].forEach(l => {
+        const btn = document.getElementById(`btn_${skillName}_${l}`);
+        if (!btn) return;
+        btn.className = "level-btn" + (l === level ? ` active-${l}` : "");
+    });
+}
+
+function removeSkillTag(skillName) {
+    delete skillsMap[skillName];
+    const card = document.getElementById("tag_" + skillName);
+    if (card) card.remove();
+}
+
+// Enter key to add skill
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("skillsInputField").addEventListener("keydown", function(e) {
+        if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addSkillFromInput(); }
+    });
+    document.getElementById("loginPassword").addEventListener("keydown",  e => { if (e.key === "Enter") executeLogin(); });
+    document.getElementById("signupConfirm").addEventListener("keydown",  e => { if (e.key === "Enter") executeSignup(); });
+});
+async function loadRoles() {
+    // Show user greeting
+    const name = localStorage.getItem("user_name");
+    if (name) document.getElementById("userGreeting").textContent = "Welcome back, " + name + " 👋";
+
+    try {
+        const res   = await fetch(`${API}/roles`);
+        const roles = await res.json();
+        const sel   = document.getElementById("roleSelect");
+        sel.innerHTML = "";
+        roles.forEach(r => {
+            const opt = document.createElement("option");
+            opt.value = opt.textContent = r;
+            sel.appendChild(opt);
+        });
+    } catch(err) {
+        document.getElementById("roleSelect").innerHTML = "<option>Backend offline</option>";
+    }
+}
+
+// ── GENERATE SCORE ────────────────────────────────────────────────────────────
+async function calculateSkillScore() {
+    const role   = document.getElementById("roleSelect").value;
+    const userId = localStorage.getItem("user_id");
+
+    if (Object.keys(skillsMap).length === 0) {
+        showToast("⚠️ Please add at least one skill first"); return;
+    }
+
+    // Build skills array with level scores for backend
+    const skillsWithLevels = Object.entries(skillsMap).map(([name, level]) => ({
+        name,
+        level,
+        score: LEVEL_SCORE[level]
+    }));
+
+    const btn = document.getElementById("generateBtn");
+    btn.disabled = true; btn.textContent = "Analysing…";
+
+    try {
+        const res  = await fetch(`${API}/analyze`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                role,
+                skills: skillsWithLevels.map(s => s.name),
+                skill_levels: skillsMap,
+                user_id: userId
+            })
+        });
+        const data = await res.json();
+        if (data.error) { showToast("❌ " + data.error); return; }
+
+        let totalGap = 0, totalReq = 0;
+        for (let s in data.analysis) { totalGap += data.analysis[s].gap; totalReq += data.analysis[s].required; }
+        let readiness = Math.max(0, 100 - Math.round((totalGap / totalReq) * 100));
+
+        // ── Populate Results View ──────────────────────────────────────────
+        const levelColors  = { beginner:"#ef4444", intermediate:"#eab308", expert:"#22c55e" };
+        const readinessInfo = readiness >= 75
+            ? { label:"🏆 Job Ready",          bg:"#dcfce7", color:"#15803d", summary:"Great news! Your skill profile aligns strongly with this role. You are well-prepared for the job market." }
+            : readiness >= 45
+            ? { label:"📈 Upskilling Required", bg:"#fef9c3", color:"#a16207", summary:"You have a solid foundation. Focus on the highlighted gaps below and you'll be ready soon." }
+            : { label:"🌱 Beginner",            bg:"#fee2e2", color:"#b91c1c", summary:"You're just starting out — don't worry! Follow the recommended courses below to build your skills step by step." };
+
+        document.getElementById("resultRoleLabel").textContent = `Role: ${role}  ·  ${Object.keys(skillsMap).length} skills evaluated`;
+        document.getElementById("finalScoreText").innerText = readiness + "%";
+        document.getElementById("donutChart").style.setProperty("--percent", readiness + "%");
+
+        const badge = document.getElementById("readinessBadge");
+        badge.textContent = readinessInfo.label;
+        badge.style.background = readinessInfo.bg;
+        badge.style.color = readinessInfo.color;
+        document.getElementById("readinessSummary").textContent = readinessInfo.summary;
+
+        // Skill breakdown
+        let breakdownHtml = "";
+        for (let skill in data.analysis) {
+            const s         = data.analysis[skill];
+            const barPct    = s.required ? Math.round((s.current / s.required) * 100) : 0;
+            const userLevel = skillsMap[skill] || "";
+            const barColor  = s.gap === 0 ? "#22c55e" : s.gap <= 20 ? "#eab308" : "#5b2cff";
+            const levelBadge = userLevel
+                ? `<span style="font-size:0.7rem;padding:2px 9px;border-radius:20px;background:${levelColors[userLevel]}18;color:${levelColors[userLevel]};border:1px solid ${levelColors[userLevel]}60;font-weight:700;text-transform:capitalize;">${userLevel}</span>`
+                : "";
+            breakdownHtml += `
+                <div style="margin-bottom:20px; padding-bottom:20px; border-bottom:1px solid #f1f5f9;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <strong style="font-size:0.95rem;color:var(--gapx-dark);">${skill}</strong>
+                            ${levelBadge}
+                        </div>
+                        <span style="font-size:0.78rem;font-weight:700;color:${s.gap>0?'#ef4444':'#22c55e'};">
+                            ${s.gap > 0 ? `Gap: ${s.gap}%` : '✓ Meets requirement'}
+                        </span>
+                    </div>
+                    <div style="background:#e5e7eb;border-radius:8px;height:10px;margin-bottom:6px;overflow:hidden;">
+                        <div style="width:${barPct}%;background:${barColor};height:10px;border-radius:8px;transition:width 0.7s ease;"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:#94a3b8;">
+                        <span>Your level: <strong style="color:#475569;">${s.current}%</strong></span>
+                        <span>Required: <strong style="color:#475569;">${s.required}%</strong></span>
+                    </div>
+                </div>`;
+        }
+        document.getElementById("skillBreakdown").innerHTML = breakdownHtml;
+
+        // Courses
+        const recs = data.recommendations;
+        if (Object.keys(recs).length) {
+            let coursesHtml = "";
+            for (let skill in recs) {
+                coursesHtml += `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #f1f5f9;flex-wrap:wrap;gap:8px;">
+                        <div>
+                            <strong style="font-size:0.9rem;color:var(--gapx-dark);">${skill}</strong>
+                            <p style="font-size:0.78rem;color:#94a3b8;margin-top:2px;">Recommended resource</p>
+                        </div>
+                        <a href="${recs[skill]}" target="_blank"
+                           style="padding:8px 18px;border-radius:20px;background:linear-gradient(135deg,#5b2cff,#3aa0ff);color:white;text-decoration:none;font-size:0.8rem;font-weight:600;">
+                            View Course →
+                        </a>
+                    </div>`;
+            }
+            document.getElementById("coursesList").innerHTML = coursesHtml;
+            document.getElementById("coursesCard").style.display = "block";
+        }
+
+        // Navigate to results page
+        navigateTo('resultsView');
+        loadHistory();
+        window.scrollTo(0, 0);
+    } catch(err) {
+        showToast("⚠️ Backend not connected. Make sure Flask is running.");
+    } finally {
+        btn.disabled = false; btn.textContent = "Generate Score";
+    }
+}
+
+// ── HISTORY ──────────────────────────────────────────────────────────────────
+async function loadHistory() {
+    const userId = localStorage.getItem("user_id");
+    if (!userId) return;
+    try {
+        const res  = await fetch(`${API}/history/${userId}`);
+        const rows = await res.json();
+        if (!rows.length) return;
+        document.getElementById("historyCard").style.display = "block";
+        document.getElementById("historyList").innerHTML = rows.map(r => `
+            <div style="padding:14px;background:#f8faff;border-radius:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                    <span class="history-badge">${r.role}</span><br>
+                    <small style="color:#888;">Skills: ${r.skills_input}</small><br>
+                    <small style="color:#aaa;">${new Date(r.created_at).toLocaleString()}</small>
+                </div>
+                <span style="font-size:1.4rem;font-weight:800;color:var(--gapx-blue);">${r.readiness_score}%</span>
+            </div>`).join("");
+    } catch(e) { /* silent */ }
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// CREDIBILITY TEST ENGINE
+// ════════════════════════════════════════════════════════════════════════════
+
+let testQuestions    = {};   // { skillName: [ {q, options, answer}, ... ] }
+let testSkillQueue   = [];   // skills left to test
+let testCurrentSkill = "";
+let testCurrentQ     = 0;
+let testAnswered     = false;
+let testSelectedIdx  = -1;   // index of option the user clicked
+let testResults      = {};   // { skillName: { score, total, level } }
+let testTotalCorrect = 0;
+let testTotalQ       = 0;
+
+// Score thresholds → verified level
+function scoreToLevel(correct, total) {
+    const pct = correct / total;
+    if (pct >= 0.8) return "expert";
+    if (pct >= 0.5) return "intermediate";
+    return "beginner";
+}
+
+// Called when user clicks Generate Score - runs test first
+async function generateScoreFlow() {
+    const skills = Object.keys(skillsMap);
+    if (skills.length === 0) {
+        showToast("⚠️ Please add at least one skill first.");
+        return;
+    }
+    const role = document.getElementById("roleSelect").value;
+    if (!role) {
+        showToast("⚠️ Please select a job role first.");
+        return;
+    }
+    // Store role so we can use it after the test
+    window._pendingRole = role;
+    startCredibilityTest();
+}
+
+async function startCredibilityTest() {
+    const skills = Object.keys(skillsMap);
+    if (skills.length === 0) {
+        showToast("⚠️ Add at least one skill before taking the test.");
+        return;
+    }
+
+    const btn = document.getElementById("generateBtn");
+    btn.disabled = true; btn.textContent = "Loading questions…";
+
+    try {
+        const role   = window._pendingRole || document.getElementById("roleSelect").value;
+        const levels = skillsMap;
+
+        // Show AI generation loading screen
+        navigateTo("testView");
+        document.getElementById("testQuestionPanel").style.display = "none";
+        document.getElementById("testResultPanel").style.display   = "none";
+        document.getElementById("testLoadingPanel").style.display  = "block";
+        startLoadingDots();
+
+        const res  = await fetch(`${API}/get-questions`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ skills, role, skill_levels: levels })
+        });
+        const data = await res.json();
+
+        stopLoadingDots();
+        document.getElementById("testLoadingPanel").style.display = "none";
+
+        if (!data.questions || Object.keys(data.questions).length === 0) {
+            showToast("⚠️ Could not generate questions. Check your GROQ_API_KEY in app.py.");
+            navigateTo("analysisView");
+            return;
+        }
+
+        // Init test state
+        testQuestions    = data.questions;
+        testSkillQueue   = Object.keys(testQuestions);
+        testCurrentSkill = "";
+        testCurrentQ     = 0;
+        testResults      = {};
+        testTotalCorrect = 0;
+        testTotalQ       = 0;
+
+        // Count total questions
+        for (const s of testSkillQueue) testTotalQ += testQuestions[s].length;
+
+        const skipped = [...(data.skills_failed || []), ...skills.filter(s => !testSkillQueue.includes(s))];
+        if (skipped.length > 0) {
+            showToast(`ℹ️ AI couldn't generate questions for: ${skipped.join(", ")} — those keep their selected level.`);
+        }
+
+        // Show question panel now that questions are ready
+        document.getElementById("testQuestionPanel").style.display = "block";
+        document.getElementById("testSubtitle").textContent =
+            `${testSkillQueue.length} skill${testSkillQueue.length > 1 ? "s" : ""} · ${testTotalQ} questions total`;
+        document.getElementById("testResultPanel").style.display  = "none";
+        document.getElementById("testQuestionPanel").style.display = "block";
+
+        loadNextSkill();
+
+    } catch(err) {
+        showToast("⚠️ Cannot reach server. Is Flask running?");
+    } finally {
+        btn.disabled = false; btn.textContent = "🎯 Generate Score";
+    }
+}
+
+function loadNextSkill() {
+    if (testSkillQueue.length === 0) {
+        showTestResults();
+        return;
+    }
+    testCurrentSkill = testSkillQueue.shift();
+    testCurrentQ     = 0;
+    testAnswered     = false;
+    testResults[testCurrentSkill] = { score: 0, total: testQuestions[testCurrentSkill].length };
+    renderQuestion();
+}
+
+function renderQuestion() {
+    const questions = testQuestions[testCurrentSkill];
+    const q         = questions[testCurrentQ];
+    const totalDone = calcDoneCount();
+
+    // Update progress
+    const pct = Math.round((totalDone / testTotalQ) * 100);
+    document.getElementById("testProgressFill").style.width = pct + "%";
+    document.getElementById("testSkillBadge").textContent   = testCurrentSkill;
+    document.getElementById("testQNum").textContent         =
+        `Question ${testCurrentQ + 1} of ${questions.length}  ·  Skill ${getSkillIndex()} of ${Object.keys(testQuestions).length + Object.keys(testResults).length - 1}`;
+    document.getElementById("testQText").textContent        = q.q;
+    document.getElementById("testFeedback").style.display  = "none";
+    document.getElementById("testNextBtn").style.display   = "none";
+    const submitBtn = document.getElementById("testSubmitBtn");
+    submitBtn.style.display = "block";
+    submitBtn.classList.remove("ready");
+    updateScorePill();
+
+    // Render options — clicking just highlights, no immediate feedback
+    const container = document.getElementById("testOptions");
+    container.innerHTML = "";
+    q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className   = "test-option";
+        btn.textContent = opt;
+        btn.onclick     = () => highlightOption(i);
+        container.appendChild(btn);
+    });
+
+    testAnswered    = false;
+    testSelectedIdx = -1;
+}
+
+function getSkillIndex() {
+    return Object.keys(testResults).length;
+}
+
+function calcDoneCount() {
+    let done = 0;
+    for (const s in testResults) done += testResults[s].total;
+    done -= (testQuestions[testCurrentSkill] || []).length - testCurrentQ;
+    return Math.max(0, done);
+}
+
+// Step 1: user clicks an option — just highlights it, no feedback yet
+function highlightOption(idx) {
+    if (testAnswered) return;
+    testSelectedIdx = idx;
+    const options = document.querySelectorAll(".test-option");
+    options.forEach((b, i) => {
+        b.classList.remove("selected");
+        if (i === idx) b.classList.add("selected");
+    });
+    // Enable submit button
+    document.getElementById("testSubmitBtn").classList.add("ready");
+}
+
+// Step 2: user clicks Submit — reveal correct/wrong and show Next
+function submitAnswer() {
+    if (testAnswered || testSelectedIdx === -1) return;
+    testAnswered = true;
+
+    const q       = testQuestions[testCurrentSkill][testCurrentQ];
+    const correct = q.answer;
+    const chosen  = testSelectedIdx;
+
+    const options   = document.querySelectorAll(".test-option");
+    const feedback  = document.getElementById("testFeedback");
+    const nextBtn   = document.getElementById("testNextBtn");
+    const submitBtn = document.getElementById("testSubmitBtn");
+
+    // Lock all options
+    options.forEach(b => b.classList.add("locked"));
+
+    // Show result
+    if (chosen === correct) {
+        options[chosen].classList.add("correct");
+        testResults[testCurrentSkill].score++;
+        testTotalCorrect++;
+        feedback.className   = "test-feedback correct";
+        feedback.textContent = "✅ Correct!";
+    } else {
+        options[chosen].classList.add("wrong");
+        options[correct].classList.add("reveal");
+        feedback.className   = "test-feedback wrong";
+        feedback.textContent = `❌ Incorrect — the correct answer was: "${q.options[correct]}"`;
+    }
+
+    feedback.style.display  = "block";
+    submitBtn.style.display = "none";
+    updateScorePill();
+
+    // Label next/finish button
+    const isLastQ     = testCurrentQ === testQuestions[testCurrentSkill].length - 1;
+    const isLastSkill = testSkillQueue.length === 0;
+    if (isLastQ && isLastSkill) {
+        nextBtn.textContent = "Finish Test 🎉";
+    } else if (isLastQ) {
+        nextBtn.textContent = `Next Skill: ${testSkillQueue[0]} →`;
+    } else {
+        nextBtn.textContent = "Next Question →";
+    }
+    nextBtn.style.display = "block";
+}
+
+function nextTestQuestion() {
+    testCurrentQ++;
+    if (testCurrentQ >= testQuestions[testCurrentSkill].length) {
+        loadNextSkill();
+    } else {
+        testAnswered = false;
+        renderQuestion();
+    }
+}
+
+function updateScorePill() {
+    let correct = 0, total = 0;
+    for (const s in testResults) {
+        correct += testResults[s].score;
+        total   += testResults[s].total;
+    }
+    document.getElementById("testScorePill").textContent = `Score: ${correct} / ${total}`;
+}
+
+function showTestResults() {
+    document.getElementById("testProgressFill").style.width = "100%";
+    document.getElementById("testQuestionPanel").style.display = "none";
+    document.getElementById("testResultPanel").style.display  = "block";
+
+    const totalSkills = Object.keys(testResults).length;
+    const pct         = Math.round((testTotalCorrect / testTotalQ) * 100);
+
+    // Emoji + title
+    const emoji = pct >= 75 ? "🏆" : pct >= 50 ? "👍" : "📚";
+    document.getElementById("testResultEmoji").textContent = emoji;
+    document.getElementById("testResultTitle").textContent =
+        pct >= 75 ? "Excellent Work!" : pct >= 50 ? "Good Effort!" : "Keep Learning!";
+    document.getElementById("testResultSummary").textContent =
+        `You scored ${testTotalCorrect} out of ${testTotalQ} (${pct}%) across ${totalSkills} skill${totalSkills > 1 ? "s" : ""}. Your levels have been verified.`;
+
+    // Per-skill breakdown
+    let html = "";
+    for (const skill in testResults) {
+        const r     = testResults[skill];
+        const lvl   = scoreToLevel(r.score, r.total);
+        const sPct  = Math.round((r.score / r.total) * 100);
+        const cls   = `verified-${lvl}`;
+        const label = lvl.charAt(0).toUpperCase() + lvl.slice(1);
+        html += `
+            <div class="test-skill-result">
+                <div>
+                    <strong style="font-size:0.92rem;">${skill}</strong>
+                    <p style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">${r.score}/${r.total} correct (${sPct}%)</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="background:#e5e7eb; border-radius:6px; height:6px; width:80px;">
+                        <div style="width:${sPct}%; background:var(--gapx-blue); height:6px; border-radius:6px;"></div>
+                    </div>
+                    <span class="verified-badge ${cls}">✓ ${label}</span>
+                </div>
+            </div>`;
+    }
+    document.getElementById("testSkillResults").innerHTML = html;
+}
+
+function applyTestResults() {
+    // Override skillsMap levels with verified test results
+    for (const skill in testResults) {
+        const verifiedLevel = scoreToLevel(testResults[skill].score, testResults[skill].total);
+        if (skillsMap.hasOwnProperty(skill)) {
+            skillsMap[skill] = verifiedLevel;
+            setLevel(skill, verifiedLevel);
+        }
+    }
+    showToast("✅ Levels verified! Generating your score…");
+    // Go back to analysis view briefly then auto-calculate
+    navigateTo("analysisView");
+    setTimeout(() => calculateSkillScore(), 300);
+}
+
+let _loadingInterval = null;
+const loadingMessages = [
+    "Claude AI is crafting questions for your skills…",
+    "Generating practical, role-specific questions…",
+    "Tailoring difficulty to your experience level…",
+    "Almost ready — building your credibility test…",
+];
+let _loadingMsgIdx = 0;
+
+function startLoadingDots() {
+    _loadingMsgIdx = 0;
+    _loadingInterval = setInterval(() => {
+        _loadingMsgIdx = (_loadingMsgIdx + 1) % loadingMessages.length;
+        const el = document.getElementById("loadingSkillMsg");
+        if (el) el.textContent = loadingMessages[_loadingMsgIdx];
+    }, 2500);
+}
+
+function stopLoadingDots() {
+    if (_loadingInterval) { clearInterval(_loadingInterval); _loadingInterval = null; }
+}
+
+function confirmExitTest() {
+    if (confirm("Exit the test? Your progress will be lost.")) {
+        stopLoadingDots();
+        navigateTo("analysisView");
+    }
+}
+
+// ── PDF EXPORT ────────────────────────────────────────────────────────────────
+function exportToPDF() {
+    const score = document.getElementById("finalScoreText").innerText;
+    if (score === "0%") { showToast("Generate a score first!"); return; }
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF();
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(20);
+    pdf.text("GapX AI Skill Analysis Report", 20, 25);
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(12);
+    pdf.text(`Readiness Score: ${score}`, 20, 42);
+    pdf.text(`Level: ${document.getElementById("readinessBadge").textContent}`, 20, 52);
+    pdf.text(`Role: ${document.getElementById("resultRoleLabel").textContent}`, 20, 62);
+    pdf.setFontSize(10);
+    const breakdown = document.getElementById("skillBreakdown").innerText;
+    const lines = pdf.splitTextToSize(breakdown, 170);
+    pdf.text(lines, 20, 76);
+    pdf.save("gapx-skill-report.pdf");
+}
+
+// ── RESUME UPLOAD & PARSE ──────────────────────────────────────────────────
+async function handleResumeUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const zone   = document.getElementById("resumeDropZone");
+    const status = document.getElementById("resumeStatus");
+
+    // Update drop zone to show file name
+    document.getElementById("resumeDropContent").innerHTML = `
+        <div style="font-size:2rem; margin-bottom:6px;">⏳</div>
+        <p style="font-size:0.85rem; color:#5b2cff; font-weight:600;">Analysing ${file.name}…</p>
+        <p style="font-size:0.73rem; color:#94a3b8; margin-top:3px;">Extracting skills from your resume</p>`;
+
+    status.style.display    = "block";
+    status.style.background = "#eef2ff";
+    status.style.color      = "#5b2cff";
+    status.innerHTML        = "⏳ Uploading and scanning your resume…";
+
+    const formData = new FormData();
+    formData.append("resume", file);
+
+    try {
+        const res  = await fetch(`${API}/parse-resume-ai`, { method: "POST", body: formData });
+        const data = await res.json();
+
+        if (data.error) {
+            status.style.background = "#fee2e2";
+            status.style.color      = "#b91c1c";
+            status.textContent      = "❌ " + data.error;
+            resetDropZone();
+            return;
+        }
+
+        const count = data.skills_found || 0;
+
+        if (count === 0) {
+            status.style.background = "#fef9c3";
+            status.style.color      = "#a16207";
+            status.textContent      = "⚠️ No recognisable skills found. Please add them manually below.";
+            resetDropZone(file.name);
+            return;
+        }
+
+        // Auto-populate skill cards
+        let added = 0;
+        for (const [skillName, level] of Object.entries(data.skills)) {
+            if (!skillsMap.hasOwnProperty(skillName)) {
+                addSkillTag(skillName);
+                setLevel(skillName, level);
+                added++;
+            }
+        }
+
+        // Auto-select suggested role
+        if (data.suggested_role) {
+            const roleSelect = document.getElementById("roleSelect");
+            for (let opt of roleSelect.options) {
+                if (opt.value === data.suggested_role) {
+                    opt.selected = true;
+                    break;
+                }
+            }
+        }
+
+        // Auto-set experience dropdown
+        const expMap = { beginner: "Fresher", intermediate: "3 - 5 Years", expert: "5+ Years" };
+        const expSel = document.getElementById("expSelect");
+        const expVal = expMap[data.exp_level] || "1 - 2 Years";
+        for (let opt of expSel.options) {
+            if (opt.value === expVal || opt.text === expVal) { opt.selected = true; break; }
+        }
+
+        status.style.background = "#dcfce7";
+        status.style.color      = "#15803d";
+        const aiTag = data.ai_powered ? ' <span style="background:#5b2cff;color:white;font-size:0.68rem;padding:2px 8px;border-radius:10px;margin-left:6px;">✨ AI</span>' : '';
+        const summaryLine = data.summary ? `<br><span style="font-size:0.78rem;color:#475569;font-weight:400;">${data.summary}</span>` : '';
+        status.innerHTML        = `✅ Found <strong>${added} skills</strong> from your resume${data.suggested_role ? ` · Role: <strong>${data.suggested_role}</strong>` : ""}${aiTag}${summaryLine}. Review and adjust levels below.`;
+
+        document.getElementById("resumeDropContent").innerHTML = `
+            <div style="font-size:2rem; margin-bottom:6px;">✅</div>
+            <p style="font-size:0.85rem; color:#15803d; font-weight:600;">${file.name}</p>
+            <p style="font-size:0.73rem; color:#94a3b8; margin-top:3px;">${added} skills extracted · Click to replace</p>`;
+
+    } catch(err) {
+        status.style.background = "#fee2e2";
+        status.style.color      = "#b91c1c";
+        status.textContent      = "❌ Could not reach server. Make sure Flask is running.";
+        resetDropZone();
+    }
+}
+
+function resetDropZone(filename) {
+    document.getElementById("resumeDropContent").innerHTML = `
+        <div style="font-size:2rem; margin-bottom:6px;">${filename ? "📄" : "📄"}</div>
+        <p style="font-size:0.85rem; color:#64748b; font-weight:500;">${filename || "Click to upload your resume"}</p>
+        <p style="font-size:0.73rem; color:#94a3b8; margin-top:3px;">PDF or DOCX supported</p>`;
+}
+
+// Drag and drop support
+document.addEventListener("DOMContentLoaded", () => {
+    const zone = document.getElementById("resumeDropZone");
+    if (!zone) return;
+    zone.addEventListener("dragover",  e => { e.preventDefault(); zone.classList.add("dragover"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+    zone.addEventListener("drop", e => {
+        e.preventDefault();
+        zone.classList.remove("dragover");
+        const file = e.dataTransfer.files[0];
+        if (file) {
+            const input = document.getElementById("resumeUpload");
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+            handleResumeUpload(input);
+        }
+    });
+});
+
+</script>
+</body>
+</html>
